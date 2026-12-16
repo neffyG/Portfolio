@@ -1,0 +1,44 @@
+{
+ "list": [
+  {
+   "slug": "secure-remote-access",
+   "title": "Secure Remote Access",
+   "blurb": "Control my lab PC from my MacBook, from anywhere, without opening any ports to the internet.",
+   "tag": "Home lab",
+   "art": "monitor",
+   "date": "2026-12-12T23:29:03Z",
+   "number": 1,
+   "repo": "it-lab-journal",
+   "branch": "main",
+   "path": "homelab/01-secure-remote-access.md",
+   "url": "https://github.com/neffyG/it-lab-journal/blob/main/homelab/01-secure-remote-access.md"
+  },
+  {
+   "slug": "organizing-vm-storage",
+   "title": "Organizing VM Storage",
+   "blurb": "Give every VM its own folder so the lab stays easy to manage as it grows.",
+   "tag": "Home lab",
+   "art": "drive",
+   "date": "2026-12-12T23:29:03Z",
+   "number": 2,
+   "repo": "it-lab-journal",
+   "branch": "main",
+   "path": "homelab/02-organizing-vm-storage.md",
+   "url": "https://github.com/neffyG/it-lab-journal/blob/main/homelab/02-organizing-vm-storage.md"
+  },
+  {
+   "slug": "domain-controller-vm",
+   "title": "Domain Controller VM",
+   "blurb": "Build a Windows Server 2025 VM called DC01 on the isolated lab network, ready to become the domain controller for Active Directory.",
+   "tag": "Home lab",
+   "art": "rack",
+   "date": "2026-12-12T23:29:03Z",
+   "number": 3,
+   "repo": "it-lab-journal",
+   "branch": "main",
+   "path": "homelab/03-domain-controller-vm.md",
+   "url": "https://github.com/neffyG/it-lab-journal/blob/main/homelab/03-domain-controller-vm.md"
+  }
+ ],
+ "pushed": "2026-12-12T23:29:05Z"
+}

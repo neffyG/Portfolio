@@ -1,14 +1,11 @@
-/* ============================================================================
-   app.js - the workstation.
-   All of the portfolio's logic lives here so the page can run a strict CSP
-   with script-src 'self' and no inline scripts. marked + DOMPurify are loaded
-   before this file (vendored, not from a CDN).
-   ============================================================================ */
+/* app.js - what goes on the page, where it comes from, and the scrolling.
+   The drawings are in scene.js.
 
-/* --- frame-buster -----------------------------------------------------------
-   If this page ever gets loaded inside an iframe on someone else's site,
-   break out of it. The CSP already sets frame-ancestors 'none', this is the
-   belt to that suspenders, for older browsers that ignore the header. */
+   Projects are read from my it-lab-journal repository on GitHub, so a new
+   writeup there becomes a new layer without editing this file. */
+
+// If another site loads this page inside a frame, break out of it. A CSP in a
+// meta tag can't block framing, and GitHub Pages doesn't allow custom headers.
 (function () {
   if (window.top !== window.self) {
     try { window.top.location = window.self.location; }
@@ -19,439 +16,473 @@
 (function () {
   "use strict";
 
+  /* ---------- 1. settings ---------- */
   var GH_USER = "neffyG";
 
-  var screenEl = document.getElementById("screen");
-  var inputEl = document.getElementById("cmd");
-  var promptEl = document.getElementById("prompt");
-  var clockEl = document.getElementById("clock");
+  // The only repo the site reads. Each writeup inside one of its folders is a
+  // project:  homelab/03-domain-controller-vm.md  or  python/log-parser/README.md
+  // A folder's own README (homelab/README.md) is an overview, so it's skipped.
+  var JOURNAL = "it-lab-journal";
 
-  /* in-memory cache so re-running `repos` or re-opening a project doesn't hit
-     the GitHub API again. resets on reload, which is fine, GitHub's unauthed
-     rate limit is 60/hr and this keeps me well under it. */
-  var cache = { repos: null, readmes: {} };
-
-  var history = [];
-  var histIndex = -1;
-
-  /* projects I want featured up front, mapped to their repo names on GitHub.
-     The terminal can `open` any of these and it'll pull the live README. */
-  var PROJECTS = {
-    homelab: {
-      repo: "Home-Network-Security-Lab",
-      title: "Home Network & Security Lab",
-      date: "ongoing",
-      blurb: "pfSense CE firewall on VMware Workstation Pro. WAN bridged to the " +
-             "physical network, LAN isolated on 10.10.10.0/24 with its own DHCP " +
-             "scope. Hand-written firewall and NAT rules between segments. Remote " +
-             "admin over a Tailscale mesh with key-based SSH, nothing exposed to " +
-             "the internet."
-    },
-    endlessmoments: {
-      owner: "jaimani11",
-      repo: "Endless-Moments-LLC---An-AI-Powered-Universal-Loyalty-Rewards-Altcoin",
-      title: "Endless Moments // Loyalty & Rewards Platform",
-      date: "Aug 2025 - present",
-      blurb: "My ASU senior capstone. Full-stack rewards platform on FastAPI, " +
-             "React, and PostgreSQL, built in Agile sprints with Git code review. " +
-             "I wrote the anomaly detection that flags irregular redemption " +
-             "patterns using scikit-learn IsolationForest. Team repo."
-    }
+  // What each folder is called on the site, and what is buried in its layers.
+  // With more than one drawing, the lab's number picks which one it gets.
+  var AREAS = {
+    homelab:  { name: "Home lab", art: ["monitor", "drive", "rack", "switch"] },
+    linux:    { name: "Linux",    art: ["shell"] },
+    python:   { name: "Python",   art: ["snake"] },
+    sql:      { name: "SQL",      art: ["drive"] },
+    security: { name: "Security", art: ["switch"] },
+    cloud:    { name: "Cloud",    art: ["rack"] }
   };
 
-  /* ---------- output helpers ---------- */
-  function out(text, cls) {
-    var div = document.createElement("div");
-    div.className = "line" + (cls ? " " + cls : "");
-    div.textContent = text;
-    screenEl.appendChild(div);
-    scrollDown();
-  }
+  var CACHE_MINUTES = 10;
 
-  function outHTML(html, cls) {
-    var div = document.createElement("div");
-    div.className = (cls || "");
-    // everything that comes from GitHub goes through DOMPurify first. the
-    // README is untrusted markdown from a public API, treat it like input.
-    div.innerHTML = DOMPurify.sanitize(html, { ADD_ATTR: ["target"] });
-    screenEl.appendChild(div);
-    scrollDown();
-  }
-
-  function scrollDown() { screenEl.scrollTop = screenEl.scrollHeight; }
-
-  /* ---------- the banner ---------- */
-  function banner() {
-    var art = [
-      "  _ _  ___ _    ",
-      " | \\ |/ __| |   ",
-      " | .` | (_ | |__ ",
-      " |_|\\_|\\___|____|",
-      ""
-    ].join("\n");
-    out(art, "banner");
-    out("neftali garcia lopez // computer science @ arizona state", "dim");
-    out("software engineering grad, now starting an MS in cybersecurity", "dim");
-    out("");
-    out("type `help` to see what this terminal can do.");
-    out("");
-  }
-
-  /* ---------- commands ---------- */
-  var COMMANDS = {
-    help: function () {
-      out("available commands:");
-      out("  about           who I am");
-      out("  projects        list my projects");
-      out("  open <name>     open a project (loads its live README from GitHub)");
-      out("                  names: homelab, endlessmoments");
-      out("  experience      my work history");
-      out("  education       degrees, coursework, certifications");
-      out("  skills          networking, cloud, systems, languages");
-      out("  repos           list my public GitHub repositories (live)");
-      out("  resume          one-screen resume summary");
-      out("  contact         how to reach me");
-      out("  github          open my GitHub profile");
-      out("  linkedin        open my LinkedIn");
-      out("  theme <c>       switch phosphor color: green or amber");
-      out("  clear           clear the screen");
-      out("  banner          reprint the banner");
-    },
-
-    about: function () {
-      out("I'm Neftali Garcia Lopez. Computer science out of Arizona State,");
-      out("software engineering track, now starting an MS in cybersecurity there.");
-      out("");
-      out("Day to day I do IT and Microsoft cloud administration in healthcare:");
-      out("Azure and M365 for 150+ users, PowerShell automation, endpoint policy.");
-      out("At home I'm building a virtualized network and security lab on pfSense");
-      out("so I stop learning firewalls from diagrams and start learning them from");
-      out("rules I got wrong. Studying for Network+ and Security+.");
-      out("");
-      out("Every project in here is something I actually built and broke and fixed,");
-      out("and the READMEs are honest about the parts that went wrong, because");
-      out("that's where the learning was. Use `open <name>` to read them.");
-    },
-
-    projects: function () {
-      out("projects (use `open <name>`):");
-      out("");
-      Object.keys(PROJECTS).forEach(function (k) {
-        var p = PROJECTS[k];
-        out("  " + pad(k, 13) + p.title + (p.date ? "   (" + p.date + ")" : ""));
-        out("  " + pad("", 13) + p.blurb, "dim");
-        out("");
-      });
-    },
-
-    ls: function () { COMMANDS.projects(); },
-
-    open: function (args) {
-      var name = (args[0] || "").toLowerCase();
-      if (!PROJECTS[name]) {
-        out("open: unknown project '" + (args[0] || "") + "'", "err");
-        out("try: " + Object.keys(PROJECTS).join(", "), "dim");
-        return;
-      }
-      var p = PROJECTS[name];
-      var owner = p.owner || GH_USER;   // EDC lives under a teammate's account
-      out("");
-      out("=== " + p.title + " ===" + (p.date ? "   " + p.date : ""));
-      out(p.blurb, "dim");
-      out("");
-      out("loading README from github.com/" + owner + "/" + p.repo + " ...", "dim");
-      loadReadme(owner, p.repo);
-    },
-
-    repos: function () {
-      out("fetching public repos ...", "dim");
-      loadRepos();
-    },
-
-    resume: function () {
-      out("Neftali Garcia Lopez  //  Phoenix, AZ");
-      out("");
-      out("B.S. Computer Science (Software Engineering), Arizona State, May 2026");
-      out("  then M.S. Cybersecurity, Arizona State, starting Aug 2026.");
-      out("");
-      out("Computer science graduate with hands-on IT support and Microsoft cloud");
-      out("administration experience in healthcare. Building a self-hosted network");
-      out("and security lab on pfSense, VMware, and Linux while preparing for");
-      out("CompTIA Network+ and Security+.");
-      out("");
-      out("Dig deeper with: `experience`, `education`, `skills`, `projects`.");
-      out("Reach me with `contact`.");
-    },
-
-    experience: function () {
-      out("work experience:");
-      out("");
-      out("  IT Intern, Mission Healthcare                     Mar 2025 - present");
-      out("    Phoenix, AZ");
-      out("    - Administer Azure and M365 for 150+ users: account provisioning,");
-      out("      license assignment, group-based access control.");
-      out("    - Write PowerShell that automates routine diagnostics and patch");
-      out("      deployment, cutting manual ticket handling time.");
-      out("    - Configure endpoint security and device compliance policies across");
-      out("      Windows and macOS, and troubleshoot connectivity and application");
-      out("      issues escalated by clinical staff.");
-      out("");
-      out("  Technical Assistant, Hospice of the Valley        Jul 2024 - Jan 2025");
-      out("    Phoenix, AZ");
-      out("    - Resolved software, hardware, and peripheral issues for clinical");
-      out("      staff, triaging tickets to limit disruption to patient care.");
-      out("    - Deployed endpoint updates and security patches under HIPAA-aligned");
-      out("      handling requirements, and documented fixes for repeat issues.");
-      out("");
-      out("  Instructional Aide, Arizona State University      Aug 2023 - May 2024");
-      out("    Tempe, AZ");
-      out("    - Supported 80+ students across C++ and Python lab sections,");
-      out("      coaching debugging and algorithm design.");
-      out("    - Assisted faculty with course delivery and built scripts to");
-      out("      streamline grading workflows.");
-    },
-
-    work: function () { COMMANDS.experience(); },
-
-    education: function () {
-      out("education:");
-      out("");
-      out("  M.S. Cybersecurity, Arizona State University   Aug 2026 - exp. 2028");
-      out("  B.S. Computer Science (Software Engineering)   May 2026   GPA 3.72");
-      out("");
-      out("  coursework: Computer Network Security, Operating Systems, Data");
-      out("    Structures & Algorithms, Software QA & Testing, OO Analysis & Design.");
-      out("");
-      out("  certifications:");
-      out("    Microsoft Azure Fundamentals (AZ-900)");
-      out("    Cisco Networking Academy: Introduction to Cybersecurity");
-      out("    CompTIA Network+   in progress, 2026", "dim");
-      out("    CompTIA Security+  planned", "dim");
-      out("");
-      out("  awards: Dean's List (multiple semesters), SHPE National Convention");
-      out("    Delegate.");
-      out("");
-      out("  activities: Society of Hispanic Professional Engineers (E-Board),");
-      out("    Cybersecurity Club, capstone with Endless Moments LLC.");
-    },
-
-    edu: function () { COMMANDS.education(); },
-
-    skills: function () {
-      out("skills:");
-      out("");
-      out("  networking  TCP/IP, subnetting, DHCP, DNS, NAT, firewall rule");
-      out("              configuration, pfSense, VLAN segmentation, Wireshark");
-      out("  cloud/id    Azure, Microsoft Entra ID (Azure AD), Microsoft 365");
-      out("              administration, conditional access, endpoint policy");
-      out("  systems     Windows 10/11, Windows Server, Ubuntu Server, VMware");
-      out("              Workstation Pro, OpenSSH, Tailscale");
-      out("  languages   Python, PowerShell, C++, Java, JavaScript, Bash");
-      out("  tools       Git, PostgreSQL, FastAPI, React, Nmap");
-    },
-
-    contact: function () {
-      out("contact:");
-      out("");
-      out("  location   Phoenix, AZ");
-      out("  email      neftaligarcialopez2914@gmail.com");
-      out("  phone      (602) 733-8776");
-      outHTML('<div class="line">  github     <a href="https://github.com/' +
-              GH_USER + '" target="_blank" rel="noopener noreferrer">github.com/' +
-              GH_USER + '</a></div>');
-      outHTML('<div class="line">  linkedin   <a href="https://linkedin.com/in/neftalig2914" ' +
-              'target="_blank" rel="noopener noreferrer">linkedin.com/in/neftalig2914</a></div>');
-    },
-
-    linkedin: function () {
-      out("opening linkedin.com/in/neftalig2914 ...", "dim");
-      window.open("https://linkedin.com/in/neftalig2914", "_blank", "noopener,noreferrer");
-    },
-
-    github: function () {
-      out("opening github.com/" + GH_USER + " ...", "dim");
-      window.open("https://github.com/" + GH_USER, "_blank", "noopener,noreferrer");
-    },
-
-    theme: function (args) {
-      var c = (args[0] || "").toLowerCase();
-      if (c === "amber") {
-        document.documentElement.setAttribute("data-theme", "amber");
-        out("phosphor set to amber.");
-      } else if (c === "green") {
-        document.documentElement.removeAttribute("data-theme");
-        out("phosphor set to green.");
-      } else {
-        out("usage: theme green | amber", "err");
-      }
-    },
-
-    clear: function () { screenEl.innerHTML = ""; },
-
-    banner: function () { banner(); },
-
-    whoami: function () { out("visitor. but a welcome one."); },
-
-    sudo: function () {
-      out("nice try.", "dim");
-    }
+  /* ---------- 2. my info ---------- */
+  var LINKS = {
+    email: ["neftaligarcialopez2914@gmail.com", "mailto:neftaligarcialopez2914@gmail.com"],
+    phone: ["(602) 733-8776", "tel:+16027338776"],
+    github: ["github.com/neffyG", "https://github.com/neffyG"],
+    linkedin: ["linkedin.com/in/neftalig2914", "https://linkedin.com/in/neftalig2914"]
   };
 
-  function pad(s, n) {
-    s = String(s);
-    while (s.length < n) s += " ";
-    return s;
-  }
+  var JOBS = [
+    { role: "IT Coordinator", where: "DLC Resources", when: "Nov 2026 to now", did: [
+      "Support staff and their devices with Microsoft Entra ID, Exchange, and on-premises Active Directory.",
+      "Join computers to the domain and work with BitLocker and Microsoft Defender.",
+      "Manage company Apple devices with Apple Business Manager and Mosyle."
+    ]},
+    { role: "IT Intern", where: "Mission Healthcare, Phoenix", when: "Mar 2025 to Nov 2025", did: [
+      "Administered Azure and Microsoft 365 for 150+ users: accounts, licenses, and group-based access.",
+      "Wrote PowerShell that automated routine diagnostics and patch deployment.",
+      "Configured endpoint security and compliance policies across Windows and macOS."
+    ]},
+    { role: "Technical Assistant", where: "Hospice of the Valley, Phoenix", when: "Jul 2024 to Jan 2025", did: [
+      "Resolved software, hardware, and peripheral issues for clinical staff.",
+      "Deployed endpoint updates and security patches under HIPAA-aligned handling requirements."
+    ]},
+    { role: "Instructional Aide", where: "Arizona State University, Tempe", when: "Aug 2023 to May 2024", did: [
+      "Supported 80+ students across C++ and Python labs, coaching debugging and algorithm design.",
+      "Built scripts that sped up grading."
+    ]}
+  ];
 
-  /* ---------- GitHub data loading ---------- */
-  function loadRepos() {
-    if (cache.repos) { renderRepos(cache.repos); return; }
-    fetch("https://api.github.com/users/" + GH_USER + "/repos?sort=updated&per_page=100", {
-      headers: { "Accept": "application/vnd.github+json" }
-    })
-      .then(function (r) {
-        if (!r.ok) throw new Error("GitHub returned " + r.status);
-        return r.json();
-      })
-      .then(function (repos) {
-        cache.repos = repos;
-        renderRepos(repos);
-      })
-      .catch(function (e) {
-        // unauthed GitHub is rate limited to 60/hr. if I hit it, say so plainly
-        // instead of leaving a confusing blank.
-        out("could not load repos: " + e.message, "err");
-        out("(GitHub limits anonymous requests; try again in a bit)", "dim");
-      });
-  }
+  var SKILLS = [
+    ["Networking", "TCP/IP, subnetting, DHCP, DNS, NAT, firewall rules, pfSense, VLANs, Wireshark"],
+    ["Cloud and identity", "Azure, Entra ID, Microsoft 365, conditional access, endpoint policy"],
+    ["Systems", "Windows 10/11, Windows Server, Ubuntu Server, VMware Workstation Pro, OpenSSH, Tailscale"],
+    ["Languages", "Python, PowerShell, C++, Java, JavaScript, Bash"],
+    ["Tools", "Git, PostgreSQL, FastAPI, React, Nmap"]
+  ];
 
-  function renderRepos(repos) {
-    if (!repos.length) { out("no public repos yet.", "dim"); return; }
-    out("");
-    repos.forEach(function (r) {
-      out("  " + r.name + (r.language ? "  [" + r.language + "]" : ""));
-      if (r.description) out("    " + r.description, "dim");
+  /* ---------- helpers ---------- */
+  function $(id) { return document.getElementById(id); }
+
+  // el("a", {href: "#/about"}, "About") builds an element. Text always goes in
+  // as text, never as markup, so nothing from GitHub can turn into HTML here.
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    [].concat(kids == null ? [] : kids).forEach(function (k) {
+      n.appendChild(typeof k === "string" ? document.createTextNode(k) : k);
     });
-    out("");
+    return n;
   }
-
-  function loadReadme(owner, repo) {
-    var key = owner + "/" + repo;
-    if (cache.readmes[key]) { renderReadme(cache.readmes[key]); return; }
-    // raw.githubusercontent gives me the plain markdown directly. I try main
-    // then master since I'm not always consistent about default branch names.
-    tryReadme(owner, repo, "main")
-      .catch(function () { return tryReadme(owner, repo, "master"); })
-      .then(function (md) {
-        cache.readmes[key] = md;
-        renderReadme(md);
-      })
-      .catch(function () {
-        out("no README found for " + key + " yet.", "err");
-        out("(add a README.md to that repo and it'll show up here automatically)", "dim");
-      });
+  function ext(text, href) {
+    return el("a", /^http/.test(href) ? { href: href, target: "_blank", rel: "noopener noreferrer" } : { href: href }, text);
   }
+  function slugify(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+  function when(iso) {
+    return iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", year: "numeric" }) : "";
+  }
+  function has(obj, key) { return Object.prototype.hasOwnProperty.call(obj, key); }
 
-  function tryReadme(owner, repo, branch) {
-    var url = "https://raw.githubusercontent.com/" + owner + "/" + repo +
-              "/" + branch + "/README.md";
+  /* ---------- 3. GitHub ---------- */
+  var projects = null;       // the finished list, once loaded
+  var loading = null;        // the promise, so we only ever load once per visit
+  var readmes = {};
+
+  var API = "https://api.github.com/repos/" + GH_USER + "/" + JOURNAL;
+
+  function getJSON(url) {
     return fetch(url).then(function (r) {
-      if (!r.ok) throw new Error("not on " + branch);
-      return r.text();
+      if (!r.ok) throw new Error("GitHub returned " + r.status);
+      return r.json();
+    });
+  }
+  function rawURL(repo, branch, path) {
+    return "https://raw.githubusercontent.com/" + [GH_USER, repo, branch].concat(path.split("/")).map(encodeURIComponent).join("/");
+  }
+  function getText(repo, branch, path) {
+    var url = rawURL(repo, branch, path);
+    if (!readmes[url]) {
+      readmes[url] = fetch(url).then(function (r) {
+        if (r.status === 404) return "";
+        if (!r.ok) throw new Error("GitHub returned " + r.status);
+        return r.text();
+      });
+      readmes[url].catch(function () { delete readmes[url]; });
+    }
+    return readmes[url];
+  }
+
+  // Title and first real paragraph of a markdown file.
+  function skim(md) {
+    var title = "", para = "";
+    marked.lexer(md || "").some(function (t) {
+      if (t.type === "heading" && !title) title = t.text;
+      if (t.type === "paragraph" && !/^\s*[!<]|^\[!/.test(t.text)) para = t.text;
+      return para;
+    });
+    function plain(s) {
+      return s.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*`]|<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+    }
+    para = plain(para);
+    if (para.length > 180) para = para.slice(0, 180).replace(/\s+\S*$/, "") + "…";
+    return { title: plain(title), para: para };
+  }
+
+  // The day a writeup was first added. That never changes, so it is only looked
+  // up once: known dates come from projects.json or this browser's saved copy.
+  function dateAdded(path, known) {
+    if (known[path]) return Promise.resolve(known[path]);
+    return getJSON(API + "/commits?per_page=100&path=" + encodeURIComponent(path)).then(function (c) {
+      return c.length ? c[c.length - 1].commit.author.date : "";
+    }).catch(function () { return ""; });
+  }
+
+  function fromJournal(repo, known) {
+    var branch = repo.default_branch;
+    return getJSON(API + "/git/trees/" + branch + "?recursive=1").then(function (t) {
+      return Promise.all(t.tree.filter(function (f) {
+        return f.type === "blob" && /^[^.\/][^\/]*\/.+\.md$/i.test(f.path) && !/^[^\/]+\/readme\.md$/i.test(f.path);
+      }).map(function (f) {
+        var parts = f.path.split("/");
+        var file = parts.pop().replace(/\.md$/i, "");
+        var name = /^readme$/i.test(file) ? parts[parts.length - 1] : file;
+        var number = parseInt(name, 10) || 1;
+        name = name.replace(/^\d+[-_ ]*/, "");
+        var area = (has(AREAS, parts[0]) && AREAS[parts[0]]) || { name: parts[0], art: ["shell"] };
+        return Promise.all([
+          getText(JOURNAL, branch, f.path).catch(function () { return ""; }),
+          dateAdded(f.path, known)
+        ]).then(function (r) {
+          var s = skim(r[0]);
+          return {
+            slug: slugify(name),
+            title: s.title.replace(/^(lab|project)\s*\d+\s*[:.-]\s*/i, "") || name.replace(/[-_]+/g, " "),
+            blurb: s.para, tag: area.name, art: area.art[(number - 1) % area.art.length],
+            date: r[1], number: number,
+            repo: JOURNAL, branch: branch, path: f.path,
+            url: "https://github.com/" + GH_USER + "/" + JOURNAL + "/blob/" + branch + "/" + encodeURI(f.path)
+          };
+        });
+      }));
     });
   }
 
-  function renderReadme(md) {
-    // marked turns markdown to HTML, DOMPurify cleans it (done inside outHTML).
-    var html = marked.parse(md);
-    outHTML('<div class="readme">' + html + "</div>");
+  function remember(list, pushed) {
+    try { localStorage.setItem("projects-v3", JSON.stringify({ at: Date.now(), list: list, pushed: pushed })); } catch (e) { /* private mode */ }
+  }
+  function recall() {
+    try { return JSON.parse(localStorage.getItem("projects-v3")); } catch (e) { return null; }
   }
 
-  /* ---------- the prompt loop ---------- */
-  function run(raw) {
-    var line = raw.trim();
-    echoCommand(line);
-    if (!line) return;
+  // Fresh copy from GitHub. If GitHub says no (anonymous visitors get 60 calls
+  // an hour), use this browser's last copy, then the one committed to the repo.
+  var lastPush = null;
+  function load() {
+    if (loading) return loading;
+    var saved = recall(), backup = getJSON("projects.json").catch(function () { return null; });
+    var fresh = saved && Date.now() - saved.at < CACHE_MINUTES * 60000;
+    loading = (fresh ? Promise.resolve(saved) : backup.then(function (copy) {
+      var known = {};
+      [copy, saved].forEach(function (c) { if (c) c.list.forEach(function (p) { if (p.date) known[p.path] = p.date; }); });
+      return getJSON(API).then(function (repo) {
+        return fromJournal(repo, known).then(function (list) {
+          remember(list, repo.pushed_at);
+          return { list: list, pushed: repo.pushed_at };
+        });
+      }).catch(function (e) { if (saved || copy) return saved || copy; throw e; });
+    })).then(function (got) {
+      var seen = {};
+      // newest first. labs added the same day go by their number
+      projects = got.list.slice().sort(function (a, b) {
+        var x = (a.date || "9").slice(0, 10), y = (b.date || "9").slice(0, 10);
+        return x === y ? b.number - a.number : x < y ? 1 : -1;
+      }).map(function (p) {
+        // two writeups with the same name: the second gets its folder in front
+        var slug = has(seen, p.slug) ? slugify(p.tag + "-" + p.slug) : p.slug;
+        seen[slug] = true;
+        return Object.assign({}, p, { slug: slug });
+      });
+      lastPush = got.pushed;
+      return projects;
+    });
+    loading.catch(function () { loading = null; });
+    return loading;
+  }
 
-    history.push(line);
-    histIndex = history.length;
+  /* ---------- 4. the layers ---------- */
+  var ground = $("ground"), moving = [], layers = [];
 
-    var parts = line.split(/\s+/);
-    var cmd = parts[0].toLowerCase();
-    var args = parts.slice(1);
+  function band(opts, kids) {
+    var b = el("section", { "class": "band " + (opts.cls || "") }, kids);
+    if (opts.id) b.id = opts.id;
+    b.dataset.seed = opts.seed || opts.id || layers.length;
+    b.art = opts.art;
+    layers.push(b);
+    return b;
+  }
 
-    if (COMMANDS[cmd]) {
-      COMMANDS[cmd](args);
-    } else {
-      out(cmd + ": command not found. type `help`.", "err");
+  function build(list) {
+    ground.textContent = "";
+    layers = [];
+
+    band({ id: "projects", cls: "intro" }, [el("div", { "class": "text" }, [
+      el("h2", {}, "Everything under here is something I built."),
+      el("p", {}, "Each layer is a project from my IT lab journal, with the newest one on top. I write down what I built, what went wrong, and how I fixed it."),
+      el("p", { "class": "small" }, !list ? ["GitHub is not responding right now. You can still see my work at ", ext(LINKS.github[0], LINKS.github[1]), "."] :
+        lastPush ? "Last update: " + new Date(lastPush).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "")
+    ])]);
+
+    (list || []).forEach(function (p) {
+      band({ seed: p.slug, art: p.art || "shell", cls: "project" }, [el("div", { "class": "text" }, [
+        el("h3", {}, el("a", { href: "#/" + p.slug }, p.title)),
+        el("p", {}, p.blurb),
+        el("p", { "class": "small" }, [p.tag, when(p.date)].filter(Boolean).join(", "))
+      ])]);
+    });
+
+    JOBS.forEach(function (j, i) {
+      var b = band({ id: i ? "" : "experience", seed: "job" + i, cls: "job" }, [
+        el("div", { "class": "year", "aria-hidden": "true" }, j.when.match(/\d{4}/)[0]),
+        el("div", { "class": "text" }, [
+          i ? "" : el("h2", {}, "Where I have worked"),
+          el("h3", {}, j.role), el("p", { "class": "small" }, j.where + ", " + j.when),
+          el("ul", {}, j.did.map(function (d) { return el("li", {}, d); }))
+        ])
+      ]);
+      return b;
+    });
+
+    band({ seed: "school", cls: "school" }, [el("div", { "class": "text" }, [
+      el("h2", {}, "School and skills"),
+      facts([
+        ["Bachelor's", "Computer Science (Software Engineering), Arizona State University, May 2026. GPA 3.72."],
+        ["Master's", "Cybersecurity, Arizona State University. Enrolled 2026."],
+        ["Studying for", "CompTIA Security+"],
+        ["Training", "Cisco Networking Academy, Introduction to Cybersecurity"],
+        ["Activities", "Society of Hispanic Professional Engineers (E-Board), Cybersecurity Club, Dean's List"]
+      ].concat(SKILLS))
+    ])]);
+
+    band({ id: "contact", cls: "contact", art: "rack" }, [el("div", { "class": "text" }, [
+      el("h2", {}, "You made it to the bottom."),
+      el("p", {}, "If you want to talk about a job, a project, or a problem with your network, email me. I speak English and Spanish."),
+      el("p", { "class": "big" }, ext(LINKS.email[0], LINKS.email[1])),
+      el("p", {}, [ext(LINKS.phone[0], LINKS.phone[1]), el("br"), ext("GitHub", LINKS.github[1]), el("br"), ext("LinkedIn", LINKS.linkedin[1])])
+    ])]);
+
+    // color every layer by how deep it is, then add the scenery
+    moving = [];
+    layers.forEach(function (b, i) {
+      var color = Scene.rock(i / (layers.length - 1)), seed = b.dataset.seed;
+      b.color = color; b.ink = Scene.ink(color);
+      b.style.backgroundColor = color;
+      b.style.color = b.ink;
+      var art = el("div", { "class": "art", "aria-hidden": "true" });
+      var beds = Scene.beds(color, seed), stones = Scene.stones(color, seed);
+      art.appendChild(beds); art.appendChild(stones);
+      b.insertBefore(art, b.firstChild);
+      b.insertBefore(Scene.edge(color, seed), b.firstChild);
+      var parts = [[beds, 0.10], [stones, -0.14]];
+      if (b.art) { var f = Scene.buried(b.art, color, seed); b.insertBefore(f, b.lastChild); parts.push([f, -0.2]); }
+      var year = b.querySelector(".year");
+      if (year) { year.style.color = Scene.mix(color, b.ink, 0.12); parts.push([year, -0.28]); }
+      parts.push([b.querySelector(".text"), 0.05]);
+      moving.push({ band: b, parts: parts });
+      ground.appendChild(b);
+    });
+    ground.appendChild(Scene.house());
+    ground.appendChild(cable);
+    ground.appendChild(packet);
+    measure();
+  }
+
+  function facts(rows) {
+    return el("dl", { "class": "facts" }, rows.map(function (r) { return el("div", {}, [el("dt", {}, r[0]), el("dd", {}, r[1])]); }));
+  }
+
+  /* ---------- 5. scrolling ---------- */
+  var still = matchMedia("(prefers-reduced-motion: reduce)");
+  var hero = $("top"), sky = Scene.sky($("stage"), $("title"));
+  var cable = Scene.svg("svg", { "class": "cable", "aria-hidden": "true" }, [Scene.svg("path", { "class": "sheath" }), Scene.svg("path", { "class": "lit" })]);
+  var packet = el("div", { "class": "packet", "aria-hidden": "true" });
+  var size = { vh: 0, hero: 0, ground: 0, height: 0, x: 0, sway: 0, end: 0 }, mouse = 0, aim = 0, queued = false;
+
+  // where the network cable is at a given depth
+  function cableX(y) { return size.x + (Math.sin(y / 310) * 0.6 + Math.sin(y / 127 + 1) * 0.4) * size.sway * Math.max(0, Math.min(1, y / 260)); }
+
+  function measure() {
+    var w = document.documentElement.clientWidth;
+    size.vh = window.innerHeight;
+    size.hero = hero.offsetHeight;
+    size.ground = ground.offsetTop;
+    size.height = ground.offsetHeight;
+    size.x = w > 700 ? w * 0.065 : 17;
+    size.sway = w > 700 ? w * 0.026 : 7;
+    layers.forEach(function (b) { b.at = b.offsetTop; b.tall = b.offsetHeight; });
+    if (layers.length) {
+      size.end = size.height - size.vh * 0.28;
+      var d = "M" + cableX(0) + ",-70";
+      for (var y = 0; y <= size.end; y += 24) d += " L" + cableX(y).toFixed(1) + "," + y;
+      cable.setAttribute("width", w); cable.setAttribute("height", size.height);
+      cable.querySelectorAll("path").forEach(function (p) { p.setAttribute("d", d); });
+      var len = cable.lastChild.getTotalLength();
+      cable.lastChild.style.strokeDasharray = len;
+      size.len = len;
     }
-    out("");
+    draw();
   }
 
-  function echoCommand(line) {
-    var div = document.createElement("div");
-    div.className = "line";
-    div.textContent = promptEl.textContent + " " + line;
-    screenEl.appendChild(div);
-  }
+  function draw() {
+    queued = false;
+    var y = window.scrollY, calm = still.matches;
+    mouse += (aim - mouse) * 0.12;
+    if (Math.abs(aim - mouse) > 0.004) ask();
 
-  inputEl.addEventListener("keydown", function (e) {
-    if (e.key === "Enter") {
-      run(inputEl.value);
-      inputEl.value = "";
-    } else if (e.key === "ArrowUp") {
-      if (histIndex > 0) { histIndex--; inputEl.value = history[histIndex]; }
-      e.preventDefault();
-    } else if (e.key === "ArrowDown") {
-      if (histIndex < history.length - 1) {
-        histIndex++; inputEl.value = history[histIndex];
-      } else { histIndex = history.length; inputEl.value = ""; }
-      e.preventDefault();
-    } else if (e.key === "l" && e.ctrlKey) {
-      COMMANDS.clear(); e.preventDefault();
-    }
+    if (y < size.hero) Scene.moveSky(sky, calm ? 0 : Math.max(0, Math.min(1, y / (size.hero - size.vh))), calm ? 0 : mouse);
+
+    var deep = y - size.ground;
+    moving.forEach(function (m) {
+      var off = (m.band.at + m.band.tall / 2) - (deep + size.vh / 2);   // distance from the middle of the screen
+      var near = Math.abs(off) < size.vh / 2 + m.band.tall / 2 + 200;
+      m.band.classList.toggle("shown", near);
+      if (!near) return;
+      m.parts.forEach(function (p) { p[0].style.transform = calm ? "" : "translate3d(0," + (-off * p[1]).toFixed(1) + "px,0)"; });
+    });
+
+    // the light running down the cable keeps pace with you
+    var py = Math.max(-70, Math.min(size.end, deep + size.vh * 0.55));
+    packet.style.transform = "translate3d(" + cableX(py).toFixed(1) + "px," + py.toFixed(1) + "px,0)";
+    if (size.len) cable.lastChild.style.strokeDashoffset = size.len * (1 - (py + 70) / (size.end + 70));
+
+    // menu color follows whatever is behind it
+    var under = layers.filter(function (b) { return b.at <= deep + 40; }).pop();
+    if (getComputedStyle($("nav")).position === "fixed") $("nav").style.color = deep > -40 && under ? under.ink : "#ffffff";
+  }
+  function ask() { if (!queued) { queued = true; requestAnimationFrame(draw); } }
+
+  window.addEventListener("scroll", ask, { passive: true });
+  window.addEventListener("resize", measure);
+  window.addEventListener("pointermove", function (e) {
+    if (e.pointerType !== "mouse" || window.scrollY > size.hero) return;
+    aim = e.clientX / window.innerWidth * 2 - 1; ask();
+  }, { passive: true });
+  if (window.ResizeObserver) new ResizeObserver(function () { if (ground.offsetHeight !== size.height) measure(); }).observe(ground);
+
+  /* ---------- 6. reading a project ---------- */
+  var reader = $("reader"), opened = false;
+
+  function openProject(p) {
+    var b = layers.filter(function (x) { return x.dataset.seed === p.slug; })[0];
+    var close = el("button", { type: "button", "class": "close" }, "Close");
+    close.addEventListener("click", function () { reader.close(); });
+    var body = el("div", { "class": "page" }, [el("h2", { id: "reader-title", tabindex: "-1" }, p.title)]);
+    reader.textContent = "";
+    reader.appendChild(el("div", { "class": "top" }, close));
+    reader.appendChild(body);
+    // the page is a dark shade of the layer it was dug out of
+    reader.style.backgroundColor = b ? Scene.mix(b.color, "#08060f", 0.8) : "#0a0c20";
+    reader.style.setProperty("--tint", b ? Scene.mix(b.color, "#ffd9a0", 0.68) : "#9fc4ff");
+    projectPage(p, body);
+    if (!reader.open) reader.showModal();
+    reader.scrollTop = 0;
+    document.documentElement.classList.add("reading");
+    document.title = p.title + " | Neftali Garcia Lopez";
+    body.firstChild.focus({ preventScroll: true });
+  }
+  reader.addEventListener("close", function () {
+    document.documentElement.classList.remove("reading");
+    document.title = "Neftali Garcia Lopez";
+    if (!/^#\//.test(location.hash)) return;
+    if (opened) history.back(); else history.replaceState(null, "", location.pathname);
   });
+  reader.addEventListener("click", function (e) { if (e.target === reader) reader.close(); });
 
-  // keep focus on the input so visitors can just start typing
-  document.addEventListener("click", function () { inputEl.focus(); });
-
-  /* ---------- clock in the top bar ---------- */
-  function tickClock() {
-    var d = new Date();
-    clockEl.textContent = d.toTimeString().slice(0, 8);
+  function route() {
+    var m = /^#\/([a-z0-9-]+)$/.exec(location.hash);
+    var p = m && (projects || []).filter(function (x) { return x.slug === m[1]; })[0];
+    if (p) openProject(p); else if (reader.open) reader.close();
   }
-  setInterval(tickClock, 1000);
-  tickClock();
+  window.addEventListener("hashchange", function () { if (/^#\//.test(location.hash)) opened = true; route(); });
 
-  /* ---------- boot ---------- */
-  function boot() {
-    var lines = [
-      "phosphor workstation v2.0",
-      "POST ... ok",
-      "loading profile: neftali garcia lopez",
-      "vendored libs: marked, dompurify ... ok",
-      "csp: active   frame-buster: armed",
-      ""
-    ];
-    var reduce = window.matchMedia &&
-                 window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
-      lines.forEach(function (l) { out(l, "dim"); });
-      banner();
-      inputEl.focus();
-      return;
-    }
-    var i = 0;
-    (function next() {
-      if (i < lines.length) {
-        out(lines[i++], "dim");
-        setTimeout(next, 180);
-      } else {
-        banner();
-        inputEl.focus();
-      }
-    })();
+  function failed(slot) {
+    slot.textContent = "";
+    slot.appendChild(el("p", {}, ["GitHub is not responding right now. Try again in a few minutes, or read it at ", ext(LINKS.github[0], LINKS.github[1]), "."]));
   }
 
-  boot();
+  function projectPage(p, box) {
+    var links = el("p", { "class": "links" });
+    links.appendChild(ext("View on GitHub", p.url));
+    box.appendChild(links);
+    var slot = el("div", { "class": "readme" }, el("p", {}, "Loading…"));
+    box.appendChild(slot);
+    getText(p.repo, p.branch, p.path).then(function (md) {
+      slot.textContent = "";
+      if (skim(md).para) slot.appendChild(readme(md, p)); else slot.remove();
+    }).catch(function () { failed(slot); });
+  }
+
+  // Markdown from GitHub is untrusted input, so it is sanitized before it gets
+  // anywhere near the page. Then relative links and images are pointed back at
+  // the repo, because here they would resolve against my domain and break.
+  function readme(md, p) {
+    var frag = DOMPurify.sanitize(marked.parse(md), {
+      RETURN_DOM_FRAGMENT: true, USE_PROFILES: { html: true },
+      FORBID_TAGS: ["style", "form", "input", "button", "textarea", "select"],
+      FORBID_ATTR: ["style", "id", "class", "name"]
+    });
+    var blob = "https://github.com/" + GH_USER + "/" + p.repo + "/blob/" + p.branch + "/" + p.path;
+    var raw = rawURL(p.repo, p.branch, p.path);
+
+    var first = frag.querySelector("h1");
+    if (first) first.remove();           // the page already has the title
+    frag.querySelectorAll("h1").forEach(function (h) { h.replaceWith(el("h3", {}, h.textContent)); });
+
+    frag.querySelectorAll("a[href]").forEach(function (a) {
+      var url = new URL(a.getAttribute("href"), blob);
+      var local = (projects || []).filter(function (x) { return x.url === url.href.split("#")[0]; })[0];
+      if (local && url.href.split("#")[0] !== p.url) { a.setAttribute("href", "#/" + local.slug); return; }
+      a.setAttribute("href", url.href);
+      a.setAttribute("target", "_blank");
+      a.setAttribute("rel", "noopener noreferrer");
+    });
+    frag.querySelectorAll("img[src]").forEach(function (i) {
+      i.setAttribute("src", new URL(i.getAttribute("src"), raw).href);
+      i.setAttribute("loading", "lazy");
+    });
+    frag.querySelectorAll("table").forEach(function (t) {
+      var wrap = el("div", { "class": "scroll", tabindex: "0" });
+      t.replaceWith(wrap);
+      wrap.appendChild(t);
+    });
+    // GitHub draws mermaid diagrams, this site doesn't
+    frag.querySelectorAll("pre > code").forEach(function (c) {
+      if (/^\s*(flowchart|graph|sequenceDiagram|stateDiagram|classDiagram|erDiagram)\b/.test(c.textContent))
+        c.parentNode.replaceWith(el("p", {}, ext("See the diagram on GitHub", blob)));
+    });
+    return frag;
+  }
+
+  /* ---------- 7. start ---------- */
+  draw();
+  measure();
+  load().then(build, function () { build(null); }).then(function () {
+    route();
+    // a link like #contact can only be followed once the layers exist
+    var t = /^#[a-z]+$/.test(location.hash) && $(location.hash.slice(1));
+    if (t && t !== hero) t.scrollIntoView();
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
 })();
