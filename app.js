@@ -326,6 +326,7 @@
   function measure() {
     var w = document.documentElement.clientWidth;
     size.vh = window.innerHeight;
+    Scene.fitSky($("stage"), w, size.vh);
     size.hero = hero.offsetHeight;
     size.ground = ground.offsetTop;
     size.height = ground.offsetHeight;

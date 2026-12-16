@@ -127,6 +127,14 @@ var Scene = (function () {
     return L;
   }
 
+  // On screens wider than the drawing, stretch it sideways instead of scaling it
+  // up, or the mountains grow tall enough to cover the text.
+  function fitSky(stage, w, h) {
+    stage.querySelectorAll("svg.layer").forEach(function (s) {
+      s.setAttribute("preserveAspectRatio", w / h > 16 / 9 ? "none" : "xMidYMax slice");
+    });
+  }
+
   // p runs 0 to 1 while the sky is pinned. Closer things travel further.
   function moveSky(L, p, mouse) {
     function to(n, x, y) { n.style.transform = "translate3d(" + (x * mouse).toFixed(2) + "px," + (y * p).toFixed(2) + "vh,0)"; }
@@ -243,5 +251,5 @@ var Scene = (function () {
     ]);
   }
 
-  return { svg: svg, sky: sky, moveSky: moveSky, rock: rock, ink: ink, mix: mix, edge: edge, beds: beds, stones: stones, buried: buried, house: house };
+  return { svg: svg, sky: sky, moveSky: moveSky, fitSky: fitSky, rock: rock, ink: ink, mix: mix, edge: edge, beds: beds, stones: stones, buried: buried, house: house };
 })();
