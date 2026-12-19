@@ -298,7 +298,7 @@
       el("h2", {}, "Contact"),
       el("p", {}, "Open to IT and security roles. I speak English and Spanish."),
       el("p", { "class": "big" }, ext(LINKS.email[0], LINKS.email[1])),
-      el("p", {}, [ext(LINKS.phone[0], LINKS.phone[1]), el("br"), ext("GitHub", LINKS.github[1]), el("br"), ext("LinkedIn", LINKS.linkedin[1])])
+      el("p", {}, [ext(LINKS.phone[0], LINKS.phone[1]), el("br"), ext("Resume (PDF)", "resume.pdf"), el("br"), ext("GitHub", LINKS.github[1]), el("br"), ext("LinkedIn", LINKS.linkedin[1])])
     ])]);
 
     // color every layer by how deep it is, then add the scenery
