@@ -65,6 +65,20 @@ var Scene = (function () {
     ]);
   }
 
+  // engraving-style hatching, so the art looks printed and not flat vector
+  var hatches = 0;
+  function hatch(color, gap, angle, width) {
+    var id = "hatch" + (hatches++);
+    var pat = svg("pattern", { id: id, width: gap, height: gap, patternUnits: "userSpaceOnUse", patternTransform: "rotate(" + angle + ")" },
+      [svg("line", { x1: 0, y1: 0, x2: 0, y2: gap, stroke: color, "stroke-width": width || 1.3 })]);
+    return { def: svg("defs", {}, [pat]), fill: "url(#" + id + ")" };
+  }
+  function inked(attrs, w) {
+    attrs.stroke = attrs.stroke || "#1a1233"; attrs["stroke-width"] = w || 2.2;
+    attrs["stroke-linejoin"] = "round"; attrs["vector-effect"] = "non-scaling-stroke";
+    return svg("path", attrs);
+  }
+
   function layer(name, kids) {
     var s = svg("svg", { viewBox: "0 0 1600 900", preserveAspectRatio: "xMidYMax slice", "aria-hidden": "true", "class": "layer " + name }, kids);
     return s;
@@ -88,17 +102,21 @@ var Scene = (function () {
         d: "M" + x + "," + y + " q" + w * 0.2 + "," + -h * 2 + " " + w * 0.42 + "," + -h * 0.8 + " t" + w * 0.58 + "," + h * 0.9 + " q" + -w * 0.3 + "," + h * 1.1 + " " + -w * 0.55 + "," + h * 0.5 + " t" + -w * 0.45 + "," + -h * 0.6 + "Z" });
     }));
 
-    L.far = layer("far", [
-      svg("path", { d: ridge(rnd, 600, 90, 46, 18), fill: "#8d6f98" }),
-      svg("path", { d: ridge(rnd, 650, 60, 60, 14), fill: "#6c5a90" })
+    var farD = ridge(rnd, 600, 90, 46, 18), farH = hatch("#6c5a90", 9, -40, 1.6);
+    L.far = layer("far", [farH.def,
+      inked({ d: farD, fill: "#8d6f98" }, 1.6),
+      svg("path", { d: farD, fill: farH.fill, opacity: 0.55 }),
+      inked({ d: ridge(rnd, 650, 60, 60, 14), fill: "#6c5a90" }, 1.6)
     ]);
 
     // Camelback Mountain, head on the left and hump on the right
     var camel = "M-200,1500 L-200,742 L60,728 L190,706 L300,690 L372,652 L408,640 L446,598 L470,590 L498,552 L532,540 L566,534 L590,544 L606,574 L634,590 L652,618 L700,628 L742,600 L778,588 L812,546 L850,526 L880,486 L922,462 L950,436 L1000,424 L1040,430 L1076,452 L1104,460 L1140,506 L1186,530 L1226,578 L1288,604 L1344,648 L1430,676 L1520,704 L1800,730 L1800,1500 Z";
-    L.camel = layer("camel", [
-      svg("path", { d: camel, fill: "#3d3a73" }),
+    var lit = hatch("#8a5c86", 7, -32, 1.8), dark = hatch("#262355", 6, 28, 1.6);
+    L.camel = layer("camel", [lit.def, dark.def,
+      inked({ d: camel, fill: "#3d3a73" }, 2.6),
+      svg("path", { d: camel, fill: dark.fill, opacity: 0.7 }),
       // faces still catching the light
-      svg("path", { fill: "#6a4a7e", d: "M950,436 L1000,424 L1040,430 L1022,470 L1046,520 L1010,566 L1030,640 L972,598 L984,530 L946,492Z M1104,460 L1140,506 L1186,530 L1168,566 L1204,626 L1140,590 L1120,530Z M532,540 L566,534 L590,544 L580,580 L600,628 L560,606 L546,570Z M1226,578 L1288,604 L1270,640 L1236,622Z" }),
+      svg("path", { fill: lit.fill, d: "M950,436 L1000,424 L1040,430 L1022,470 L1046,520 L1010,566 L1030,640 L972,598 L984,530 L946,492Z M1104,460 L1140,506 L1186,530 L1168,566 L1204,626 L1140,590 L1120,530Z M532,540 L566,534 L590,544 L580,580 L600,628 L560,606 L546,570Z M1226,578 L1288,604 L1270,640 L1236,622Z" }),
       svg("path", { fill: "#2f2d62", d: "M880,486 L922,462 L906,520 L926,576 L880,640 L860,580Z M498,552 L470,590 L486,640 L454,668 L446,598Z M812,546 L850,526 L832,600 L800,640Z" })
     ]);
 
@@ -149,18 +167,27 @@ var Scene = (function () {
   /* ---------- rock ---------- */
   // the wavy top of a layer, drawn over the bottom of the one above
   function edge(color, seed) {
-    var rnd = seeded("edge" + seed), d = "M0,121 L0,60", x;
-    for (x = 0; x < 1600; x += 200) d += " q50," + ((rnd() - 0.5) * 70).toFixed(1) + " 100," + ((rnd() - 0.5) * 26).toFixed(1) + " T" + (x + 200) + "," + (60 + (rnd() - 0.5) * 60).toFixed(1);
-    return svg("svg", { viewBox: "0 0 1600 120", preserveAspectRatio: "none", "class": "edge", "aria-hidden": "true" }, [svg("path", { d: d + " L1600,121 Z", fill: color })]);
+    var rnd = seeded("edge" + seed), d = "M0,121 L0,60", x, y = 60, ink = mix(color, "#000000", 0.45);
+    for (x = 0; x <= 1600; x += 14 + rnd() * 26) {
+      y = Math.max(12, Math.min(104, y * 0.8 + 12 + (rnd() - 0.5) * 34));
+      d += " L" + x.toFixed(1) + "," + y.toFixed(1);
+    }
+    d += " L1600," + y.toFixed(1);
+    return svg("svg", { viewBox: "0 0 1600 120", preserveAspectRatio: "none", "class": "edge", "aria-hidden": "true" }, [
+      svg("path", { d: d + " L1600,121 L0,121 Z", fill: color }),
+      svg("path", { d: d.replace("M0,121 L0,60", "M0,60"), fill: "none", stroke: ink, "stroke-width": 2, "vector-effect": "non-scaling-stroke", "stroke-linejoin": "round" })
+    ]);
   }
   // thin beds of sediment running through a layer
   function beds(color, seed) {
-    var rnd = seeded("beds" + seed), out = [], i, x, d;
+    var rnd = seeded("beds" + seed), out = [], i, x, d, h = hatch(mix(color, "#000000", 0.22), 8, 50, 1.2);
+    out.push(h.def);
     for (i = 0; i < 6; i++) {
       var y = 90 + i * 150 + rnd() * 80, thick = 5 + rnd() * rnd() * 60;
       d = "M0," + y;
       for (x = 0; x < 1600; x += 400) d += " q100," + ((rnd() - 0.5) * 60).toFixed(1) + " 200,0 t200,0";
       out.push(svg("path", { d: d + " v" + thick + " " + "H0 Z", fill: rnd() < 0.5 ? mix(color, "#000000", 0.1) : mix(color, "#ffffff", 0.07) }));
+      if (i % 2) out.push(svg("path", { d: d + " v" + (thick + 26) + " H0 Z", fill: h.fill, opacity: 0.6 }));
     }
     return svg("svg", { viewBox: "0 0 1600 1000", preserveAspectRatio: "none", "class": "beds", "aria-hidden": "true" }, out);
   }
@@ -169,7 +196,7 @@ var Scene = (function () {
     for (i = 0; i < 22; i++) {
       var x = rnd() * 1600, y = rnd() * 1000, r = 5 + rnd() * rnd() * 34, pts = [], n = 6 + Math.floor(rnd() * 3), turn = rnd() * 6;
       for (k = 0; k < n; k++) { var a = turn + k / n * 6.283, q = r * (0.75 + rnd() * 0.4); pts.push((x + Math.cos(a) * q * 1.4).toFixed(1) + "," + (y + Math.sin(a) * q * 0.8).toFixed(1)); }
-      out.push(svg("polygon", { points: pts.join(" "), fill: mix(color, rnd() < 0.5 ? "#000000" : "#ffffff", 0.16), "stroke-linejoin": "round" }));
+      out.push(svg("polygon", { points: pts.join(" "), fill: mix(color, rnd() < 0.5 ? "#000000" : "#ffffff", 0.16), stroke: mix(color, "#000000", 0.4), "stroke-width": 1.4, "stroke-linejoin": "round" }));
     }
     return svg("svg", { viewBox: "0 0 1600 1000", preserveAspectRatio: "xMidYMid slice", "class": "stones", "aria-hidden": "true" }, out);
   }

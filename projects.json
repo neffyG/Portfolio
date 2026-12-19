@@ -38,7 +38,33 @@
    "branch": "main",
    "path": "homelab/03-domain-controller-vm.md",
    "url": "https://github.com/neffyG/it-lab-journal/blob/main/homelab/03-domain-controller-vm.md"
+  },
+  {
+   "slug": "promote-domain-controller",
+   "title": "Promoting DC01 to a Domain Controller",
+   "blurb": "Turn DC01 into the domain controller for a new Active Directory domain, lab.internal, and make it the DNS server for the lab.",
+   "tag": "Home lab",
+   "art": "switch",
+   "date": "2026-12-18T21:15:54Z",
+   "number": 4,
+   "repo": "it-lab-journal",
+   "branch": "main",
+   "path": "homelab/04-promote-domain-controller.md",
+   "url": "https://github.com/neffyG/it-lab-journal/blob/main/homelab/04-promote-domain-controller.md"
+  },
+  {
+   "slug": "portfolio-site",
+   "title": "Portfolio Site Connected to This Journal",
+   "blurb": "Have my website (neftaligarcialopez.live) show my labs without me editing the site every time. When I add a writeup to this repo, it shows up on the site by itself.",
+   "tag": "Web",
+   "art": "monitor",
+   "date": "2026-12-19T01:05:00Z",
+   "number": 1,
+   "repo": "it-lab-journal",
+   "branch": "main",
+   "path": "web/01-portfolio-site.md",
+   "url": "https://github.com/neffyG/it-lab-journal/blob/main/web/01-portfolio-site.md"
   }
  ],
- "pushed": "2026-12-12T23:29:05Z"
+ "pushed": "2026-12-18T22:50:00Z"
 }

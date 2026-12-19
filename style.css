@@ -27,9 +27,9 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .16em
 .clouds, .far, .camel, .valley, .near { left: -4%; width: 108%; }
 .night { position: absolute; inset: 0; opacity: 0; background: linear-gradient(#04061a, #0f1540 55%, #3a2560 85%); }
 .shade { position: absolute; inset: 0; opacity: 0; background: linear-gradient(transparent 30%, #0a0c30 85%); }
-.sun { position: absolute; left: 66%; top: 33vh; width: 21vh; height: 21vh; margin-left: -10.5vh; border-radius: 50%; background: #ff5a36; will-change: transform; }
+.sun { position: absolute; left: 66%; top: 33vh; width: 21vh; height: 21vh; margin-left: -10.5vh; border-radius: 50%; background: #ff5a36; box-shadow: -1.1vh .7vh 0 rgba(255, 200, 80, .6); will-change: transform; }
 .title { position: absolute; left: clamp(1.1rem, 6.5vw, 8rem); top: 13vh; right: 1.1rem; will-change: transform; }
-.title h1 { font-size: min(14vw, 20vh); line-height: .86; letter-spacing: -.04em; }
+.title h1 { font-size: min(14vw, 20vh); line-height: .86; letter-spacing: -.04em; text-shadow: .035em .025em 0 rgba(255, 90, 54, .5); }
 .title p { max-width: 25em; margin-top: 2.4vh; font-size: clamp(1.25rem, 2.9vh, 1.75rem); line-height: 1.3; }
 
 /* ---------- below ground ---------- */
@@ -82,7 +82,7 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .16em
 .cable path { fill: none; stroke-linejoin: round; }
 .sheath { stroke: #0d0716; stroke-width: 9; }
 .lit { stroke: #ffd24d; stroke-width: 2.5; }
-.packet { position: absolute; z-index: 4; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; background: #fff3c4; box-shadow: 0 0 0 5px rgba(255, 210, 77, .45), 0 0 34px 12px rgba(255, 210, 77, .55); pointer-events: none; will-change: transform; }
+.packet { position: absolute; z-index: 4; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; background: #fff3c4; border: 2px solid #160a14; box-shadow: 0 0 0 4px rgba(255, 210, 77, .5); pointer-events: none; will-change: transform; }
 .led { animation: led 1.4s steps(1) infinite; }
 @keyframes led { 60% { opacity: .25; } }
 
@@ -135,4 +135,25 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .16em
   html { scroll-behavior: auto; }
   .sky { height: 100vh; }
   .led, .reader[open] { animation: none; }
+}
+
+/* ---------- print feel ---------- */
+/* paper grain over everything, so it reads like a print and not flat vector */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: .22; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 -.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.label { font-style: italic; font-size: 1.1875rem; margin-bottom: 1.1rem; opacity: .85; }
+.label::before { content: "\2014\00a0"; }
+
+/* core-log label at the top of each layer, next to the cable */
+.core { position: absolute; z-index: 3; top: 1.6rem; left: calc(6.5vw + 34px); font-size: .95rem; font-style: italic; letter-spacing: .04em; opacity: .7; white-space: pre; }
+.ticks { stroke: rgba(255, 240, 210, .55); stroke-width: 1.5; }
+.gauge { position: absolute; z-index: 4; left: 0; top: -.75em; padding: .05em .45em; font-size: .9rem; font-style: italic; color: #160a14; background: #fff3c4; border: 1.5px solid #160a14; white-space: nowrap; pointer-events: none; transition: opacity .3s; will-change: transform; }
+
+/* plain, printed-looking close button */
+.close { border-radius: 0; border: 1.5px solid currentColor; background: var(--tint); }
+@media (max-width: 700px) {
+  .core { left: 2.9rem; top: 1.1rem; font-size: .85rem; }
+  .gauge { display: none; }
 }

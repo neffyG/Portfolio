@@ -32,7 +32,8 @@
     python:   { name: "Python",   art: ["snake"] },
     sql:      { name: "SQL",      art: ["drive"] },
     security: { name: "Security", art: ["switch"] },
-    cloud:    { name: "Cloud",    art: ["rack"] }
+    cloud:    { name: "Cloud",    art: ["rack"] },
+    web:      { name: "Web",      art: ["monitor"] }
   };
 
   var CACHE_MINUTES = 10;
@@ -56,7 +57,7 @@
       "Wrote PowerShell that automated routine diagnostics and patch deployment.",
       "Configured endpoint security and compliance policies across Windows and macOS."
     ]},
-    { role: "Technical Assistant", where: "Hospice of the Valley, Phoenix", when: "Jul 2024 to Jan 2025", did: [
+    { role: "Technical Assistant", where: "Hospice of the Valley, Phoenix", when: "Jul 2024 to Nov 2025", did: [
       "Resolved software, hardware, and peripheral issues for clinical staff.",
       "Deployed endpoint updates and security patches under HIPAA-aligned handling requirements."
     ]},
@@ -239,8 +240,9 @@
     layers = [];
 
     band({ id: "projects", cls: "intro" }, [el("div", { "class": "text" }, [
-      el("h2", {}, "Everything under here is something I built."),
-      el("p", {}, "Each layer is a project from my IT lab journal, with the newest one on top. I write down what I built, what went wrong, and how I fixed it."),
+      el("p", { "class": "label" }, "Field notes"),
+      el("h2", {}, "Every layer down here is a lab I did."),
+      el("p", {}, "I write each one up: what I set up, what broke, and how I fixed it. Like real rock, the newest is on top, so the deeper you go the older it gets."),
       el("p", { "class": "small" }, !list ? ["GitHub is not responding right now. You can still see my work at ", ext(LINKS.github[0], LINKS.github[1]), "."] :
         lastPush ? "Last update: " + new Date(lastPush).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "")
     ])]);
@@ -257,7 +259,7 @@
       var b = band({ id: i ? "" : "experience", seed: "job" + i, cls: "job" }, [
         el("div", { "class": "year", "aria-hidden": "true" }, j.when.match(/\d{4}/)[0]),
         el("div", { "class": "text" }, [
-          i ? "" : el("h2", {}, "Where I have worked"),
+          i ? "" : el("h2", {}, "Work"),
           el("h3", {}, j.role), el("p", { "class": "small" }, j.where + ", " + j.when),
           el("ul", {}, j.did.map(function (d) { return el("li", {}, d); }))
         ])
@@ -277,8 +279,9 @@
     ])]);
 
     band({ id: "contact", cls: "contact", art: "rack" }, [el("div", { "class": "text" }, [
-      el("h2", {}, "You made it to the bottom."),
-      el("p", {}, "If you want to talk about a job, a project, or a problem with your network, email me. I speak English and Spanish."),
+      el("p", { "class": "label" }, "Bedrock"),
+      el("h2", {}, "That's the bottom."),
+      el("p", {}, "Want to talk about a job or a project? Email me. I speak English and Spanish."),
       el("p", { "class": "big" }, ext(LINKS.email[0], LINKS.email[1])),
       el("p", {}, [ext(LINKS.phone[0], LINKS.phone[1]), el("br"), ext("GitHub", LINKS.github[1]), el("br"), ext("LinkedIn", LINKS.linkedin[1])])
     ])]);
@@ -295,6 +298,8 @@
       art.appendChild(beds); art.appendChild(stones);
       b.insertBefore(art, b.firstChild);
       b.insertBefore(Scene.edge(color, seed), b.firstChild);
+      b.core = el("div", { "class": "core", "aria-hidden": "true" });
+      b.appendChild(b.core);
       var parts = [[beds, 0.10], [stones, -0.14]];
       if (b.art) { var f = Scene.buried(b.art, color, seed); b.insertBefore(f, b.lastChild); parts.push([f, -0.2]); }
       var year = b.querySelector(".year");
@@ -306,6 +311,7 @@
     ground.appendChild(Scene.house());
     ground.appendChild(cable);
     ground.appendChild(packet);
+    ground.appendChild(gauge);
     measure();
   }
 
@@ -316,9 +322,13 @@
   /* ---------- 5. scrolling ---------- */
   var still = matchMedia("(prefers-reduced-motion: reduce)");
   var hero = $("top"), sky = Scene.sky($("stage"), $("title"));
-  var cable = Scene.svg("svg", { "class": "cable", "aria-hidden": "true" }, [Scene.svg("path", { "class": "sheath" }), Scene.svg("path", { "class": "lit" })]);
+  var cable = Scene.svg("svg", { "class": "cable", "aria-hidden": "true" }, [Scene.svg("path", { "class": "ticks" }), Scene.svg("path", { "class": "sheath" }), Scene.svg("path", { "class": "lit" })]);
   var packet = el("div", { "class": "packet", "aria-hidden": "true" });
+  var gauge = el("div", { "class": "gauge", "aria-hidden": "true" });
   var size = { vh: 0, hero: 0, ground: 0, height: 0, x: 0, sway: 0, end: 0 }, mouse = 0, aim = 0, queued = false;
+
+  // depth for the labels: one screen of scrolling is about 40 feet
+  function feet(px) { return Math.max(0, Math.round(px / Math.max(size.vh, 1) * 40)); }
 
   // where the network cable is at a given depth
   function cableX(y) { return size.x + (Math.sin(y / 310) * 0.6 + Math.sin(y / 127 + 1) * 0.4) * size.sway * Math.max(0, Math.min(1, y / 260)); }
@@ -332,14 +342,23 @@
     size.height = ground.offsetHeight;
     size.x = w > 700 ? w * 0.065 : 17;
     size.sway = w > 700 ? w * 0.026 : 7;
-    layers.forEach(function (b) { b.at = b.offsetTop; b.tall = b.offsetHeight; });
+    layers.forEach(function (b, i) {
+      b.at = b.offsetTop; b.tall = b.offsetHeight;
+      if (b.core) b.core.textContent = String(i + 1).padStart(2, "0") + "  \u2014  " + feet(b.at) + " ft";
+    });
     if (layers.length) {
       size.end = size.height - size.vh * 0.28;
       var d = "M" + cableX(0) + ",-70";
       for (var y = 0; y <= size.end; y += 24) d += " L" + cableX(y).toFixed(1) + "," + y;
       cable.setAttribute("width", w); cable.setAttribute("height", size.height);
-      cable.querySelectorAll("path").forEach(function (p) { p.setAttribute("d", d); });
-      var len = cable.lastChild.getTotalLength();
+      cable.querySelectorAll("path:not(.ticks)").forEach(function (p) { p.setAttribute("d", d); });
+      var t = "", step = size.vh / 8;
+      for (var ty = step; ty <= size.end; ty += step) {
+        var big = Math.round(ty / step) % 4 === 0, tx = cableX(ty) + 9;
+        t += " M" + tx.toFixed(1) + "," + ty.toFixed(1) + " h" + (big ? 16 : 7);
+      }
+      cable.querySelector(".ticks").setAttribute("d", t);
+      var len = cable.querySelector(".lit").getTotalLength();
       cable.lastChild.style.strokeDasharray = len;
       size.len = len;
     }
@@ -366,6 +385,9 @@
     // the light running down the cable keeps pace with you
     var py = Math.max(-70, Math.min(size.end, deep + size.vh * 0.55));
     packet.style.transform = "translate3d(" + cableX(py).toFixed(1) + "px," + py.toFixed(1) + "px,0)";
+    gauge.style.transform = "translate3d(" + (cableX(py) + 22).toFixed(1) + "px," + py.toFixed(1) + "px,0)";
+    gauge.textContent = feet(Math.max(0, py)) + " ft";
+    gauge.style.opacity = py > 20 ? 1 : 0;
     if (size.len) cable.lastChild.style.strokeDashoffset = size.len * (1 - (py + 70) / (size.end + 70));
 
     // menu color follows whatever is behind it
