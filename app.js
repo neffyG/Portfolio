@@ -51,6 +51,7 @@
       "Support staff across a hybrid Microsoft environment: on-premises Active Directory, Entra ID, and Exchange.",
       "Join and maintain Windows devices, including BitLocker encryption and Microsoft Defender.",
       "Manage company iPhones and Macs through Apple Business Manager and Mosyle.",
+      "Run and terminate Ethernet cable for new desks and patch them into the switch.",
       "Write a monthly security-awareness newsletter for staff."
     ]},
     { role: "IT Intern", where: "Mission Healthcare, Phoenix", when: "Mar 2025 to Nov 2025", did: [
