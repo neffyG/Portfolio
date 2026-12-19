@@ -48,31 +48,33 @@
 
   var JOBS = [
     { role: "IT Coordinator", where: "DLC Resources", when: "Nov 2026 to now", did: [
-      "Support staff and their devices with Microsoft Entra ID, Exchange, and on-premises Active Directory.",
-      "Join computers to the domain and work with BitLocker and Microsoft Defender.",
-      "Manage company Apple devices with Apple Business Manager and Mosyle."
+      "Support staff across a hybrid Microsoft environment: on-premises Active Directory, Entra ID, and Exchange.",
+      "Join and maintain Windows devices, including BitLocker encryption and Microsoft Defender.",
+      "Manage company iPhones and Macs through Apple Business Manager and Mosyle.",
+      "Write a monthly security-awareness newsletter for staff."
     ]},
     { role: "IT Intern", where: "Mission Healthcare, Phoenix", when: "Mar 2025 to Nov 2025", did: [
-      "Administered Azure and Microsoft 365 for 150+ users: accounts, licenses, and group-based access.",
-      "Wrote PowerShell that automated routine diagnostics and patch deployment.",
-      "Configured endpoint security and compliance policies across Windows and macOS."
+      "Administered Microsoft 365 and Azure for 150+ users: accounts, licensing, and group-based access.",
+      "Automated routine diagnostics and patch deployment with PowerShell.",
+      "Set up endpoint security and compliance policies for Windows and macOS.",
+      "Supported clinical staff in English and Spanish."
     ]},
     { role: "Technical Assistant", where: "Hospice of the Valley, Phoenix", when: "Jul 2024 to Nov 2025", did: [
-      "Resolved software, hardware, and peripheral issues for clinical staff.",
-      "Deployed endpoint updates and security patches under HIPAA-aligned handling requirements."
+      "Resolved software, hardware, and peripheral issues for clinical staff, in English and Spanish.",
+      "Applied endpoint updates and security patches under HIPAA handling requirements."
     ]},
     { role: "Instructional Aide", where: "Arizona State University, Tempe", when: "Aug 2023 to May 2024", did: [
-      "Supported 80+ students across C++ and Python labs, coaching debugging and algorithm design.",
-      "Built scripts that sped up grading."
+      "Helped 80+ students through C++ and Python labs, mostly with debugging and algorithm design.",
+      "Wrote scripts that cut down grading time."
     ]}
   ];
 
   var SKILLS = [
-    ["Networking", "TCP/IP, subnetting, DHCP, DNS, NAT, firewall rules, pfSense, VLANs, Wireshark"],
-    ["Cloud and identity", "Azure, Entra ID, Microsoft 365, conditional access, endpoint policy"],
-    ["Systems", "Windows 10/11, Windows Server, Ubuntu Server, VMware Workstation Pro, OpenSSH, Tailscale"],
-    ["Languages", "Python, PowerShell, C++, Java, JavaScript, Bash"],
-    ["Tools", "Git, PostgreSQL, FastAPI, React, Nmap"]
+    ["Networking", "TCP/IP, DNS, DHCP, NAT, and firewall rules. pfSense in my home lab."],
+    ["Identity", "Active Directory, Entra ID, and Microsoft 365."],
+    ["Systems", "Windows, Windows Server, Ubuntu Server, and VMware Workstation."],
+    ["Code", "PowerShell, Python, and Bash day to day. C++, Java, and JavaScript from school."],
+    ["Tools", "Git, Wireshark, and Nmap."]
   ];
 
   /* ---------- helpers ---------- */
