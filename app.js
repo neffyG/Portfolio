@@ -48,11 +48,15 @@
 
   var JOBS = [
     { role: "IT Coordinator", where: "DLC Resources", when: "Nov 2026 to now", did: [
-      "Support staff across a hybrid Microsoft environment: on-premises Active Directory, Entra ID, and Exchange.",
-      "Join and maintain Windows devices, including BitLocker encryption and Microsoft Defender.",
-      "Manage company iPhones and Macs through Apple Business Manager and Mosyle.",
+      "Manage user accounts and access in on-premises Active Directory and Entra ID, and join computers to the domain.",
+      "Manage Exchange mailboxes and email for staff.",
+      "Review security policies and manage endpoint protection with BitLocker and Microsoft Defender.",
+      "Manage company iPhones and Macs with Apple Business Manager and Mosyle MDM, moving staff from personal iCloud to Managed Apple Accounts.",
+      "Scoped upgrades for two drone-imagery and AI workstations, choosing a custom 64 GB build and a RAM upgrade over buying new machines.",
+      "Write a monthly security-awareness newsletter for staff on phishing, business email compromise, and safe AI use.",
       "Run and terminate Ethernet cable for new desks and patch them into the switch.",
-      "Write a monthly security-awareness newsletter for staff."
+      "Built a web app for the company holiday giveaway (Vercel, Neon Postgres) and help maintain the company WordPress site.",
+      "Support staff in English and Spanish."
     ]},
     { role: "IT Intern", where: "Mission Healthcare, Phoenix", when: "Mar 2025 to Nov 2025", did: [
       "Administered Microsoft 365 and Azure for 150+ users: accounts, licensing, and group-based access.",
