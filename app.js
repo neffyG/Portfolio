@@ -287,7 +287,7 @@
       el("h2", {}, "School and skills"),
       facts([
         ["Bachelor's", "Computer Science (Software Engineering), Arizona State University, May 2026. GPA 3.72."],
-        ["Master's", "Cybersecurity, Arizona State University. Enrolled 2026."],
+        ["Master's", "Cybersecurity, Arizona State University. In progress."],
         ["Studying for", "CompTIA Security+"],
         ["Training", "Cisco Networking Academy, Introduction to Cybersecurity"],
         ["Activities", "Society of Hispanic Professional Engineers (E-Board), Cybersecurity Club, Dean's List"]
