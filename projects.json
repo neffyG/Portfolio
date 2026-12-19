@@ -3,7 +3,7 @@
   {
    "slug": "secure-remote-access",
    "title": "Secure Remote Access",
-   "blurb": "Control my lab PC from my MacBook, from anywhere, without opening any ports to the internet.",
+   "blurb": "Remote access to the lab host over Tailscale and RustDesk, secured with an IP allowlist and two-factor authentication, with no ports exposed to the internet.",
    "tag": "Home lab",
    "art": "monitor",
    "date": "2026-12-12T23:29:03Z",
@@ -16,7 +16,7 @@
   {
    "slug": "organizing-vm-storage",
    "title": "Organizing VM Storage",
-   "blurb": "Give every VM its own folder so the lab stays easy to manage as it grows.",
+   "blurb": "Reorganized VMware virtual machines into a per-VM folder structure with PowerShell, checking for file locks before moving any data.",
    "tag": "Home lab",
    "art": "drive",
    "date": "2026-12-12T23:29:03Z",
@@ -29,7 +29,7 @@
   {
    "slug": "domain-controller-vm",
    "title": "Domain Controller VM",
-   "blurb": "Build a Windows Server 2025 VM called DC01 on the isolated lab network, ready to become the domain controller for Active Directory.",
+   "blurb": "Deployed Windows Server 2025 on an isolated pfSense network with a static IP, UEFI Secure Boot, and a minimal hardware profile.",
    "tag": "Home lab",
    "art": "rack",
    "date": "2026-12-12T23:29:03Z",
@@ -42,7 +42,7 @@
   {
    "slug": "promote-domain-controller",
    "title": "Promoting DC01 to a Domain Controller",
-   "blurb": "Turn DC01 into the domain controller for a new Active Directory domain, lab.internal, and make it the DNS server for the lab.",
+   "blurb": "Promoted DC01 to domain controller for a new Active Directory forest (lab.internal), set up integrated DNS with forwarding, and resolved time sync and DNS registration issues.",
    "tag": "Home lab",
    "art": "switch",
    "date": "2026-12-18T21:15:54Z",
@@ -55,7 +55,7 @@
   {
    "slug": "portfolio-site",
    "title": "Portfolio Site Connected to This Journal",
-   "blurb": "Have my website (neftaligarcialopez.live) show my labs without me editing the site every time. When I add a writeup to this repo, it shows up on the site by itself.",
+   "blurb": "Portfolio website that builds its project list from this repository through the GitHub API, with DOMPurify sanitization and a strict Content Security Policy.",
    "tag": "Web",
    "art": "monitor",
    "date": "2026-12-19T01:05:00Z",
@@ -66,5 +66,5 @@
    "url": "https://github.com/neffyG/it-lab-journal/blob/main/web/01-portfolio-site.md"
   }
  ],
- "pushed": "2026-12-18T22:50:00Z"
+ "pushed": "2026-12-19T01:40:00Z"
 }

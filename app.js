@@ -127,8 +127,10 @@
   }
 
   // Title and first real paragraph of a markdown file.
+  // A writeup can set its own one-line summary for the site with
+  // <!-- summary: ... --> under the title. Otherwise the first paragraph is used.
   function skim(md) {
-    var title = "", para = "";
+    var title = "", para = "", set = /<!--\s*summary:\s*([\s\S]*?)-->/i.exec(md || "");
     marked.lexer(md || "").some(function (t) {
       if (t.type === "heading" && !title) title = t.text;
       if (t.type === "paragraph" && !/^\s*[!<]|^\[!/.test(t.text)) para = t.text;
@@ -137,7 +139,7 @@
     function plain(s) {
       return s.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*`]|<[^>]+>/g, "").replace(/\s+/g, " ").trim();
     }
-    para = plain(para);
+    para = plain(set ? set[1] : para);
     if (para.length > 180) para = para.slice(0, 180).replace(/\s+\S*$/, "") + "…";
     return { title: plain(title), para: para };
   }
@@ -240,9 +242,8 @@
     layers = [];
 
     band({ id: "projects", cls: "intro" }, [el("div", { "class": "text" }, [
-      el("p", { "class": "label" }, "Field notes"),
-      el("h2", {}, "Every layer down here is a lab I did."),
-      el("p", {}, "I write each one up: what I set up, what broke, and how I fixed it. Like real rock, the newest is on top, so the deeper you go the older it gets."),
+      el("h2", {}, "Projects"),
+      el("p", {}, "Home lab and technical projects, documented from setup through troubleshooting. Most recent first."),
       el("p", { "class": "small" }, !list ? ["GitHub is not responding right now. You can still see my work at ", ext(LINKS.github[0], LINKS.github[1]), "."] :
         lastPush ? "Last update: " + new Date(lastPush).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "")
     ])]);
@@ -279,9 +280,8 @@
     ])]);
 
     band({ id: "contact", cls: "contact", art: "rack" }, [el("div", { "class": "text" }, [
-      el("p", { "class": "label" }, "Bedrock"),
-      el("h2", {}, "That's the bottom."),
-      el("p", {}, "Want to talk about a job or a project? Email me. I speak English and Spanish."),
+      el("h2", {}, "Contact"),
+      el("p", {}, "Open to IT and security roles. I speak English and Spanish."),
       el("p", { "class": "big" }, ext(LINKS.email[0], LINKS.email[1])),
       el("p", {}, [ext(LINKS.phone[0], LINKS.phone[1]), el("br"), ext("GitHub", LINKS.github[1]), el("br"), ext("LinkedIn", LINKS.linkedin[1])])
     ])]);
