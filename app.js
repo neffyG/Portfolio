@@ -232,6 +232,28 @@
     return loading;
   }
 
+  // All the home lab writeups are one ongoing project, so they share one layer
+  // and one page. It sits where its newest lab would have been.
+  var LAB_TAG = AREAS.homelab.name;
+  var HOME_LAB = {
+    slug: "home-lab", art: "rack",
+    title: "Home Lab: A Small Company Network",
+    blurb: "A Windows Server domain behind a pfSense firewall, built and documented one lab at a time: remote access, Active Directory, DNS, users and groups."
+  };
+  function labsOf(list) {
+    return list.filter(function (p) { return p.tag === LAB_TAG; }).sort(function (a, b) { return a.number - b.number; });
+  }
+  function shown(list) {
+    var labs = labsOf(list), out = [], placed = false;
+    list.forEach(function (p) {
+      if (p.tag !== LAB_TAG) return out.push(p);
+      if (placed) return;
+      placed = true;
+      out.push(Object.assign({}, HOME_LAB, { labs: labs, date: p.date }));
+    });
+    return out;
+  }
+
   /* ---------- 4. the layers ---------- */
   var ground = $("ground"), moving = [], layers = [];
 
@@ -263,8 +285,13 @@
         lastPush ? "Last update: " + new Date(lastPush).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "")
     ])]);
 
-    (list || []).forEach(function (p) {
-      band({ seed: p.slug, art: p.art || "shell", cls: "project" }, [el("div", { "class": "text" }, [
+    (list ? shown(list) : []).forEach(function (p) {
+      band({ seed: p.slug, art: p.art || "shell", cls: "project" }, [el("div", { "class": "text" }, p.labs ? [
+        el("h3", {}, el("a", { href: "#/" + p.slug }, p.title)),
+        el("p", {}, p.blurb),
+        el("ol", { "class": "chapters" }, p.labs.map(function (l) { return el("li", {}, el("a", { href: "#/" + l.slug }, l.title)); })),
+        el("p", { "class": "small" }, [p.labs.length + " labs", "updated " + when(p.date)].join(", "))
+      ] : [
         el("h3", {}, el("a", { href: "#/" + p.slug }, p.title)),
         el("p", {}, p.blurb),
         el("p", { "class": "small" }, [p.tag, when(p.date)].filter(Boolean).join(", "))
@@ -423,7 +450,8 @@
   var reader = $("reader"), opened = false;
 
   function openProject(p) {
-    var b = layers.filter(function (x) { return x.dataset.seed === p.slug; })[0];
+    var seed = p.tag === LAB_TAG ? HOME_LAB.slug : p.slug;
+    var b = layers.filter(function (x) { return x.dataset.seed === seed; })[0];
     var close = el("button", { type: "button", "class": "close" }, "Close");
     close.addEventListener("click", function () { reader.close(); });
     var body = el("div", { "class": "page" }, [el("h2", { id: "reader-title", tabindex: "-1" }, p.title)]);
@@ -433,7 +461,7 @@
     // the page is a dark shade of the layer it was dug out of
     reader.style.backgroundColor = b ? Scene.mix(b.color, "#08060f", 0.8) : "#0a0c20";
     reader.style.setProperty("--tint", b ? Scene.mix(b.color, "#ffd9a0", 0.68) : "#9fc4ff");
-    projectPage(p, body);
+    if (p.labs) hubPage(p, body); else projectPage(p, body);
     if (!reader.open) reader.showModal();
     reader.scrollTop = 0;
     document.documentElement.classList.add("reading");
@@ -451,6 +479,7 @@
   function route() {
     var m = /^#\/([a-z0-9-]+)$/.exec(location.hash);
     var p = m && (projects || []).filter(function (x) { return x.slug === m[1]; })[0];
+    if (m && m[1] === HOME_LAB.slug && projects) p = Object.assign({}, HOME_LAB, { labs: labsOf(projects) });
     if (p) openProject(p); else if (reader.open) reader.close();
   }
   window.addEventListener("hashchange", function () { if (/^#\//.test(location.hash)) opened = true; route(); });
@@ -460,7 +489,29 @@
     slot.appendChild(el("p", {}, ["GitHub is not responding right now. Try again in a few minutes, or read it at ", ext(LINKS.github[0], LINKS.github[1]), "."]));
   }
 
+  function hubPage(p, box) {
+    box.appendChild(el("p", { "class": "lead" }, p.blurb));
+    box.appendChild(el("p", {}, "Everything runs on my own PC in VMware Workstation: a pfSense firewall, a Windows Server 2025 domain controller for lab.internal, and an Ubuntu server on an isolated network. Each lab covers what I set up, what broke, and how I fixed it."));
+    box.appendChild(el("ol", { "class": "lablist" }, p.labs.map(function (l) {
+      return el("li", {}, [
+        el("h3", {}, el("a", { href: "#/" + l.slug }, l.title)),
+        el("p", {}, l.blurb),
+        el("p", { "class": "small" }, when(l.date))
+      ]);
+    })));
+    var links = el("p", { "class": "links" });
+    links.appendChild(ext("View on GitHub", "https://github.com/" + GH_USER + "/" + JOURNAL + "/tree/main/homelab"));
+    box.appendChild(links);
+  }
+
   function projectPage(p, box) {
+    if (p.tag === LAB_TAG) {
+      var labs = labsOf(projects || []), i = labs.indexOf(labs.filter(function (l) { return l.slug === p.slug; })[0]);
+      var nav = el("p", { "class": "links labnav" }, [el("a", { href: "#/" + HOME_LAB.slug }, "\u2190 All home lab work")]);
+      if (labs[i - 1]) nav.appendChild(el("a", { href: "#/" + labs[i - 1].slug }, "Previous: " + labs[i - 1].title));
+      if (labs[i + 1]) nav.appendChild(el("a", { href: "#/" + labs[i + 1].slug }, "Next: " + labs[i + 1].title));
+      box.appendChild(nav);
+    }
     var links = el("p", { "class": "links" });
     links.appendChild(ext("View on GitHub", p.url));
     box.appendChild(links);

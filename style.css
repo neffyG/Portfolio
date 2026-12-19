@@ -159,3 +159,14 @@ body::after {
   .core { left: 2.9rem; top: 1.1rem; font-size: .85rem; }
   .gauge { display: none; }
 }
+
+/* the home lab layer lists its labs; they sit above the layer-wide link */
+.chapters { position: relative; z-index: 2; margin: 1.25rem 0 0; padding-left: 1.6em; font-size: 1.25rem; line-height: 1.5; }
+.chapters a { text-decoration: none; }
+.chapters a:hover, .chapters a:focus-visible { text-decoration: underline; }
+.lablist { margin: 2rem 0; padding-left: 1.4em; }
+.lablist li { margin-bottom: 1.75rem; }
+.lablist h3 { margin: 0; font-size: 1.6rem; }
+.lablist p { margin: .4rem 0 0; }
+.lablist p.small { font-style: italic; opacity: .75; }
+.labnav { font-style: italic; margin-bottom: 1rem; }
