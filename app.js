@@ -64,7 +64,8 @@
       "Worked tickets across tiers 1 to 3, mostly account and Exchange email problems.",
       "Investigated suspicious email with Exchange message trace and Proofpoint, checked sender IPs, and blocked malicious senders.",
       "Set up remote access for users with RDP files and Duo two-factor authentication into the domain.",
-      "Exported mailboxes to PST and archived them on the server when users left."
+      "Exported mailboxes to PST and archived them on the server when users left.",
+      "Ran and terminated Ethernet cable for new desks and patched them into the switch."
     ]},
     { role: "Instructional Aide", where: "Arizona State University, Tempe", when: "Aug 2023 to May 2024", did: [
       "Helped 80+ students through C++ and Python labs, mostly with debugging and algorithm design.",
