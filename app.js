@@ -43,7 +43,7 @@
     email: ["neftaligarcialopez2914@gmail.com", "mailto:neftaligarcialopez2914@gmail.com"],
     phone: ["(602) 733-8776", "tel:+16027338776"],
     github: ["github.com/neffyG", "https://github.com/neffyG"],
-    linkedin: ["linkedin.com/in/neftalig2914", "https://linkedin.com/in/neftalig2914"]
+    linkedin: ["linkedin.com/in/neftaligarcialopez2914", "https://www.linkedin.com/in/neftaligarcialopez2914"]
   };
 
   var JOBS = [

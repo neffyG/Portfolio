@@ -32,4 +32,4 @@ Then open `http://localhost:8000`.
 
 ## Contact
 
-[neftaligarcialopez2914@gmail.com](mailto:neftaligarcialopez2914@gmail.com) | [LinkedIn](https://linkedin.com/in/neftalig2914)
+[neftaligarcialopez2914@gmail.com](mailto:neftaligarcialopez2914@gmail.com) | [LinkedIn](https://www.linkedin.com/in/neftaligarcialopez2914)
