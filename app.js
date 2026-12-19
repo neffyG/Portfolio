@@ -243,6 +243,14 @@
     ground.textContent = "";
     layers = [];
 
+    band({ id: "about", cls: "intro about" }, [el("div", { "class": "text" }, [
+      el("h2", {}, "About"),
+      el("p", {}, "I'm 21, with a B.S. in Computer Science from Arizona State University and a concentration in software engineering. I got into this field because I loved to code, and I still do."),
+      el("p", {}, "Along the way I noticed that the part I cared about most wasn't writing the next feature. It was everything after: keeping systems running, keeping people's information safe, and understanding how things break so I can stop it before it happens. That's when I knew I wanted to work in security."),
+      el("p", {}, "So I practice the way I learned to code, by building. My home lab is a small company network running on my own PC, with a firewall, a domain controller, and Linux servers. I write up every lab, including what went wrong, because that's where most of the learning is."),
+      el("p", {}, "This is my career, and it's also what I do for fun. I want to build software and servers people can trust, and stay curious enough to keep them that way.")
+    ])]);
+
     band({ id: "projects", cls: "intro" }, [el("div", { "class": "text" }, [
       el("h2", {}, "Projects"),
       el("p", {}, "Home lab and technical projects, documented from setup through troubleshooting. Most recent first."),

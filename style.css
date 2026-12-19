@@ -49,6 +49,8 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .16em
 .intro .text { grid-column: 1 / -1; }
 .intro h2, .contact h2 { font-size: clamp(2.9rem, 7.6vw, 7.5rem); max-width: 11em; }
 .intro p { margin-top: 1.75rem; font-size: 1.5rem; }
+.about p { margin-top: 1.1rem; max-width: 30em; font-size: 1.375rem; line-height: 1.5; }
+.about p:first-of-type { margin-top: 1.75rem; }
 .intro p.small { font-size: 1.1875rem; margin-top: 1rem; }
 
 .project h3 { font-size: clamp(3rem, 7vw, 7rem); letter-spacing: -.035em; line-height: .94; }
